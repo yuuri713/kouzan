@@ -1,8 +1,8 @@
 {
-  "fetchedAtLocal": "2026-12-02T22:00:59.771Z",
+  "fetchedAtLocal": "2026-12-04T02:09:11.181Z",
   "name": "関ヶ原 そば処幸山",
   "today": {
-    "gDay": 3,
+    "gDay": 5,
     "slots": [
       {
         "start": "11:00",
@@ -12,11 +12,15 @@
     "statusNow": "準備中"
   },
   "tomorrow": {
-    "gDay": 4,
+    "gDay": 6,
     "slots": [
       {
         "start": "11:00",
         "end": "14:30"
+      },
+      {
+        "start": "17:00",
+        "end": "19:30"
       }
     ]
   }
