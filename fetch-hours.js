@@ -22,10 +22,11 @@ function pickHHMM(node) {
 
 // 曜日(gday)に一致する営業時間をすべて抽出する
 function extractSlots(data, gday) {
-  const allPeriods = [
-    ...(data?.currentOpeningHours?.periods || []),
-    ...(data?.regularOpeningHours?.periods || [])
-  ];
+const allPeriods = data?.currentOpeningHours?.periods;
+
+if (!Array.isArray(allPeriods)) {
+  throw new Error('Current opening hours unavailable');
+}
   
   const found = [];
   const seen = new Set();
@@ -48,13 +49,12 @@ function extractSlots(data, gday) {
 
 const pad2 = n => String(n).padStart(2,'0');
 function localDate(offset, baseUtc = new Date()) {
-  const utcMs = baseUtc.getTime() + baseUtc.getTimezoneOffset() * 60000;
-  return new Date(utcMs + offset * 60000);
+  return new Date(baseUtc.getTime() + offset * 60000);
 }
 
 function statusNow(slots, now) {
   const toNum = s => Number(String(s).replace(':',''));
-  const cur = toNum(`${pad2(now.getHours())}:${pad2(now.getMinutes())}`);
+  const cur = toNum(`${pad2(now.getUTCHours())}:${pad2(now.getUTCMinutes())}`);
   if (slots.length === 0) return '定休日';
   for (const t of slots) {
     if (toNum(t.start) <= cur && cur < toNum(t.end)) return '営業中';
@@ -73,20 +73,34 @@ function statusNow(slots, now) {
       }
     });
 
-    const offset   = data?.utcOffsetMinutes ?? 540;
-    const localNow = localDate(offset);
-    const todayG   = localNow.getDay();
-    const tomorrowG = (todayG + 1) % 7;
+const offset   = data?.utcOffsetMinutes ?? 540;
+const localNow = localDate(offset);
 
-    const todaySlots = extractSlots(data, todayG);
-    const tomorrowSlots = extractSlots(data, tomorrowG);
+const days = Array.from({ length: 7 }, (_, i) => {
+  const date = new Date(localNow);
+  date.setUTCDate(date.getUTCDate() + i);
 
-    const json = {
-      fetchedAtLocal: localNow.toISOString(),
-      name: data?.displayName?.text || 'そば処 幸山',
-      today: { gDay: todayG, slots: todaySlots, statusNow: statusNow(todaySlots, localNow) },
-      tomorrow: { gDay: tomorrowG, slots: tomorrowSlots }
-    };
+  const gDay = date.getUTCDay();
+  const slots = extractSlots(data, gDay);
+
+  return {
+    date: date.toISOString().slice(0, 10),
+    gDay,
+    slots
+  };
+});
+
+const json = {
+  fetchedAtLocal: localNow.toISOString(),
+  utcOffsetMinutes: offset,
+  name: data?.displayName?.text || 'そば処 幸山',
+  days,
+  today: {
+    ...days[0],
+    statusNow: statusNow(days[0].slots, localNow)
+  },
+  tomorrow: days[1]
+};
 
     await fs.writeFile('opening-hours.json', JSON.stringify(json, null, 2), 'utf8');
     console.log('✅ Success: All slots fetched.');
