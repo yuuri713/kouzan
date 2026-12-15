@@ -1,9 +1,9 @@
 name: Update Opening Hours
 
 on:
-  # 毎日 JST 0:05 に自動実行（UTC は 15:05）
+  # 毎日 JST 6:17・15:17 に自動実行
   schedule:
-    - cron: '5 15 * * *'
+    - cron: '17 6,21 * * *'
   # 手動実行も可能
   workflow_dispatch:
 
