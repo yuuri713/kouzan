@@ -133,11 +133,9 @@
   const fmtHM = (h, m) => `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
 
   // ✅ JSTの正しい求め方（ローカル→UTC→JST）
-  function nowInJST(offset = 540) {
-    const now = new Date();
-    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-    return new Date(utcMs + offset * 60000);
-  }
+function nowInJST(offset = 540) {
+  return new Date(Date.now() + offset * 60000);
+}
 
   function hmPretty(hhmm = '') {
     if (hhmm == null) return '';
@@ -201,7 +199,7 @@
 
   function calcStatus(slots, jstDate) {
     if (!slots?.length) return { state: '定休日' };
-    const cur = toHMnum(fmtHM(jstDate.getHours(), jstDate.getMinutes()));
+    const cur = toHMnum(fmtHM(jstDate.getUTCHours(), jstDate.getUTCMinutes()));
     for (const s of slots) {
       const st = toHMnum(s.start), ed = toHMnum(s.end);
       if (st <= cur && cur < ed) return { state: '営業中', current: s };
@@ -219,31 +217,38 @@
   const formatSlots = (slots=[]) => slots.map(s => `${s.start}–${s.end}`).join(' / ');
 
   function normalize(json) {
-    const offset = json?.utcOffsetMinutes ?? 540;
-    const jstNow = nowInJST(offset);
-    const gToday = jstNow.getDay();
-    const gTomorrow = (gToday + 1) % 7;
+  const offset = json?.utcOffsetMinutes ?? 540;
+  const jstNow = nowInJST(offset);
 
-    const todayFromJson    = json?.today?.slots ?? [];
-    const tomorrowFromJson = json?.tomorrow?.slots ?? [];
+  const todayKey = jstNow.toISOString().slice(0, 10);
 
-    const periods =
-      json?.regularOpeningHours?.periods ||
-      json?.currentOpeningHours?.periods ||
-      json?.result?.opening_hours?.periods || [];
+  const tomorrowDate = new Date(jstNow);
+  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
+  const tomorrowKey = tomorrowDate.toISOString().slice(0, 10);
 
-    const todayCalc    = extractDaySlots(periods, gToday);
-    const tomorrowCalc = extractDaySlots(periods, gTomorrow);
+  const days = Array.isArray(json?.days) ? json.days : [];
 
-    const todaySlots    = todayFromJson.length    ? todayFromJson    : todayCalc;
-    const tomorrowSlots = tomorrowFromJson.length ? tomorrowFromJson : tomorrowCalc;
+  const today = days.find(d => d.date === todayKey);
+  const tomorrow = days.find(d => d.date === tomorrowKey);
 
-    return {
-      utcOffsetMinutes: offset,
-      today:    { gDay:gToday,    slots:todaySlots,    isClosed: todaySlots.length===0 },
-      tomorrow:{ gDay:gTomorrow,  slots:tomorrowSlots, isClosed: tomorrowSlots.length===0 },
-    };
+  if (!today || !tomorrow ||
+      !Array.isArray(today.slots) ||
+      !Array.isArray(tomorrow.slots)) {
+    throw new Error('Opening hours data unavailable');
   }
+
+  return {
+    utcOffsetMinutes: offset,
+    today: {
+      ...today,
+      isClosed: today.slots.length === 0
+    },
+    tomorrow: {
+      ...tomorrow,
+      isClosed: tomorrow.slots.length === 0
+    }
+  };
+}
 
   function render(jsonRaw) {
     const statusEl = document.getElementById('status');
@@ -297,10 +302,10 @@
     try {
       return JSON.parse(text);
     } catch (e) {
-      console.error('JSON parse error. Response was:\n', text);
-      throw e;
-    }
-  }
+  console.error('JSON parse error. Response was:\n', text);
+  throw e;
+}
+}
 
   async function boot() {
     try {
@@ -311,8 +316,9 @@
           const j = await loadJSON();
           render(j);
         } catch (e) {
-          console.error('periodic reload failed:', e);
-        }
+  console.error('periodic reload failed:', e);
+  render(null);
+}
       }, REFRESH_MS);
     } catch (e) {
       console.error('boot error:', e);
