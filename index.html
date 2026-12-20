@@ -111,6 +111,7 @@
       HOURS: '営業時間',
       TODAY_HOURS: '本日の営業時間',
       TOMORROW_HOURS: '明日の営業時間',
+      TOMORROW_HOLIDAY: '明日は定休日です',
       FAIL: '現在、営業時間を取得できません',
       RETRY: '時間をおいて再読み込みしてください'
     },
@@ -123,6 +124,7 @@
       HOURS: 'Business hours',
       TODAY_HOURS: 'Today’s hours',
       TOMORROW_HOURS: 'Tomorrow’s hours',
+      TOMORROW_HOLIDAY: 'We are closed tomorrow',
       FAIL: 'Unable to load hours',
       RETRY: 'Please try reloading later'
     }
@@ -279,7 +281,7 @@ function nowInJST(offset = 540) {
       if (st.finishedToday) {
         headline = T.FINISH;
         const ts = data?.tomorrow?.slots || [];
-        subline  = ts.length ? `${T.TOMORROW_HOURS}　${formatSlots(ts)}` : `${T.TOMORROW_HOURS}　— / —`;
+        subline  = ts.length ? `${T.TOMORROW_HOURS}　${formatSlots(ts)}` : T.TOMORROW_HOLIDAY;
       } else {
         headline = T.PREP;
         subline  = `${T.TODAY_HOURS}　${formatSlots(slots)}`;
@@ -287,7 +289,7 @@ function nowInJST(offset = 540) {
     } else {
       headline = T.HOLIDAY;
       const ts = data?.tomorrow?.slots || [];
-      subline  = ts.length ? `${T.TOMORROW_HOURS}　${formatSlots(ts)}` : `${T.TOMORROW_HOURS}　— / —`;
+      subline  = ts.length ? `${T.TOMORROW_HOURS}　${formatSlots(ts)}` : T.TOMORROW_HOLIDAY;
     }
 
     statusEl.textContent = headline;
