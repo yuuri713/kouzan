@@ -1,13 +1,8 @@
 {
-  "fetchedAtLocal": "2026-12-22T23:08:29.776Z",
+  "fetchedAtLocal": "2026-12-23T10:25:50.080Z",
   "utcOffsetMinutes": 540,
   "name": "関ヶ原 そば処幸山",
   "days": [
-    {
-      "date": "2026-12-22",
-      "gDay": 2,
-      "slots": []
-    },
     {
       "date": "2026-12-23",
       "gDay": 3,
@@ -70,17 +65,32 @@
       "date": "2026-12-28",
       "gDay": 1,
       "slots": []
+    },
+    {
+      "date": "2026-12-29",
+      "gDay": 2,
+      "slots": [
+        {
+          "start": "11:00",
+          "end": "14:30"
+        }
+      ]
     }
   ],
   "today": {
-    "date": "2026-12-22",
-    "gDay": 2,
-    "slots": [],
-    "statusNow": "定休日"
-  },
-  "tomorrow": {
     "date": "2026-12-23",
     "gDay": 3,
+    "slots": [
+      {
+        "start": "11:00",
+        "end": "14:30"
+      }
+    ],
+    "statusNow": "準備中"
+  },
+  "tomorrow": {
+    "date": "2026-12-24",
+    "gDay": 4,
     "slots": [
       {
         "start": "11:00",
